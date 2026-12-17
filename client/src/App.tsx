@@ -1,0 +1,279 @@
+import { useEffect, useState } from 'react'
+import { getTasks, createTask, updateTask, type Task } from './services/taskService'
+import './App.css'
+
+
+
+function App() {
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [createError, setCreateError] = useState('')
+
+useEffect(() => {
+  async function loadTasks() {
+    try {
+      setLoading(true)
+      setError('')
+
+      const data = await getTasks()
+      setTasks(data)
+    } catch (error) {
+      console.error('Error loading tasks:', error)
+      setError('Failed to load tasks. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  loadTasks()
+}, [])
+
+  const [showForm, setShowForm] = useState(false)
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+
+  const completed = tasks.filter(
+    task => task.status === 'COMPLETED'
+  ).length
+
+  const pending = tasks.filter(
+    task => task.status === 'PENDING'
+  ).length
+
+  const inProgress = tasks.filter(
+    task => task.status === 'IN_PROGRESS'
+  ).length
+
+  async function addTask(e: React.FormEvent<HTMLFormElement>) {
+  e.preventDefault()
+
+  if (!title.trim()) return
+
+  try {
+    setCreateError('')
+
+    const createdTask = await createTask(title, description, 1)
+
+    setTasks(prev => [createdTask, ...prev])
+    setTitle('')
+    setDescription('')
+    setShowForm(false)
+
+  } catch (error) {
+    console.error('Error creating task:', error)
+    setCreateError('Failed to create task. Please try again.')
+  }
+}
+async function handleStatusChange(
+  taskId: number,
+  status: Task['status']
+) {
+  try {
+    const updatedTask = await updateTask(taskId, status)
+
+    setTasks(prev =>
+      prev.map(task =>
+        task.id === taskId ? updatedTask : task
+      )
+    )
+  } catch (error) {
+    console.error('Error updating task status:', error)
+  }
+}
+
+  return (
+    <div className="app-layout">
+
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-icon">T</span>
+          <span>TaskForge</span>
+        </div>
+
+        <p className="nav-label">WORKSPACE</p>
+
+        <nav className="navigation">
+          <a className="nav-item active" href="#">
+            <span>▦</span> Dashboard
+          </a>
+
+          <a className="nav-item" href="#tasks">
+            <span>☷</span> My Tasks
+          </a>
+
+          <a className="nav-item" href="#">
+            <span>◷</span> Activity
+          </a>
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="profile">
+            <div className="avatar">TU</div>
+            <div>
+              <strong>Test User</strong>
+              <small>Workspace Member</small>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main className="main-content">
+
+        <header className="topbar">
+          <div>
+            <span className="breadcrumb">Workspace /</span>
+            <strong> Dashboard</strong>
+          </div>
+
+          <button
+            className="primary-button"
+            onClick={() => setShowForm(true)}
+          >
+            + Create Task
+          </button>
+        </header>
+
+        <section className="dashboard">
+
+          <div className="welcome">
+            <div>
+              <p className="eyebrow">YOUR WORKSPACE</p>
+              <h1>Good morning, Test User 👋</h1>
+              <p>Here's what's happening with your tasks today.</p>
+            </div>
+          </div>
+
+          <div className="stats-grid">
+
+            <div className="stat-card">
+              <span className="stat-icon purple">▦</span>
+              <p>Total Tasks</p>
+              <h2>{tasks.length}</h2>
+              <small>Tasks in your workspace</small>
+            </div>
+
+            <div className="stat-card">
+              <span className="stat-icon orange">◷</span>
+              <p>In Progress</p>
+              <h2>{inProgress}</h2>
+              <small>Currently being worked on</small>
+            </div>
+
+            <div className="stat-card">
+              <span className="stat-icon green">✓</span>
+              <p>Completed</p>
+              <h2>{completed}</h2>
+              <small>Successfully finished</small>
+            </div>
+
+            <div className="stat-card">
+              <span className="stat-icon blue">☷</span>
+              <p>Pending</p>
+              <h2>{pending}</h2>
+              <small>Waiting to be started</small>
+            </div>
+
+          </div>
+
+          <section className="tasks-section" id="tasks">
+            <div className="section-heading">
+              <div>
+                <h2>Recent Tasks</h2>
+                <p>Manage and track your tasks</p>
+              </div>
+
+              <span className="task-count">
+                {tasks.length} tasks
+              </span>
+            </div>
+
+            <div className="task-list">
+              {loading && (
+  <p className="empty-state">Loading tasks...</p>
+)}
+
+{error && (
+  <p className="empty-state">{error}</p>
+)}
+
+              {tasks.map(task => (
+                <div className="task-row" key={task.id}>
+                  <div className="task-details">
+                    <h3>{task.title}</h3>
+                    <p>{task.description}</p>
+                  </div>
+
+                  <select
+  className={`status ${task.status.toLowerCase()}`}
+  value={task.status}
+  onChange={e =>
+    handleStatusChange(
+      task.id,
+      e.target.value as Task['status']
+    )
+  }
+>
+  <option value="PENDING">Pending</option>
+  <option value="IN_PROGRESS">In Progress</option>
+  <option value="COMPLETED">Completed</option>
+</select>
+                </div>
+              ))}
+
+              {tasks.length === 0 && (
+                <p className="empty-state">
+                  No tasks yet. Create your first task!
+                </p>
+              )}
+
+            </div>
+          </section>
+
+        </section>
+      </main>
+
+      {showForm && (
+        <div className="modal-overlay">
+          <form className="task-form" onSubmit={addTask}>
+            <h2>Create New Task</h2>
+
+            <label>Task Title</label>
+            <input
+              value={title}
+              onChange={e => setTitle(e.target.value)}
+              placeholder="Enter task title"
+              required
+            />
+
+            <label>Description</label>
+            <textarea
+              value={description}
+              onChange={e => setDescription(e.target.value)}
+              placeholder="Describe your task"
+            />
+            {createError && (
+  <p className="error-message">{createError}</p>
+)}
+            <div className="form-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => setShowForm(false)}
+              >
+                Cancel
+              </button>
+
+              <button type="submit" className="primary-button">
+                Create Task
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+    </div>
+  )
+}
+
+export default App
