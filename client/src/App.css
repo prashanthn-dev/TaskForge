@@ -688,3 +688,22 @@ button {
     max-width: 100%;
   }
 }
+.task-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.delete-button {
+  padding: 6px 12px;
+  border: 1px solid #f1b0b0;
+  border-radius: 8px;
+  background: transparent;
+  color: #d92d20;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.delete-button:hover {
+  background: #fef3f2;
+}

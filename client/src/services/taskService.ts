@@ -65,3 +65,12 @@ export async function updateTask(
 
   return data.task
 }
+export async function deleteTask(id: number): Promise<void> {
+  const response = await fetch(`${API_URL}/${id}`, {
+    method: 'DELETE',
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to delete task')
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getTasks, createTask, updateTask, type Task } from './services/taskService'
+import { getTasks, createTask, updateTask, deleteTask, type Task } from './services/taskService'
 import './App.css'
 
 function App() {
@@ -73,7 +73,20 @@ function App() {
       setStatusError('Could not update the task status. Please try again.')
     }
   }
+  async function handleDelete(taskId: number) {
+    if (!window.confirm('Delete this task? This cannot be undone.')) return
 
+    try {
+      setStatusError('')
+
+      await deleteTask(taskId)
+
+      setTasks(prev => prev.filter(task => task.id !== taskId))
+    } catch (error) {
+      console.error('Error deleting task:', error)
+      setStatusError('Could not delete the task. Please try again.')
+    }
+  }
   function closeForm() {
     setShowForm(false)
     setCreateError('')
@@ -205,20 +218,31 @@ function App() {
                     <p>{task.description}</p>
                   </div>
 
-                  <select
-                    className={`status ${task.status.toLowerCase()}`}
-                    value={task.status}
-                    onChange={e =>
-                      handleStatusChange(
-                        task.id,
-                        e.target.value as Task['status']
-                      )
-                    }
-                  >
-                    <option value="PENDING">Pending</option>
-                    <option value="IN_PROGRESS">In Progress</option>
-                    <option value="COMPLETED">Completed</option>
-                  </select>
+                                   <div className="task-actions">
+                    <select
+                      className={`status ${task.status.toLowerCase()}`}
+                      value={task.status}
+                      onChange={e =>
+                        handleStatusChange(
+                          task.id,
+                          e.target.value as Task['status']
+                        )
+                      }
+                    >
+                      <option value="PENDING">Pending</option>
+                      <option value="IN_PROGRESS">In Progress</option>
+                      <option value="COMPLETED">Completed</option>
+                    </select>
+
+                    <button
+                      type="button"
+                      className="delete-button"
+                      onClick={() => handleDelete(task.id)}
+                      aria-label={`Delete ${task.title}`}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               ))}
 
