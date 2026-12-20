@@ -74,3 +74,27 @@ export async function deleteTask(id: number): Promise<void> {
     throw new Error('Failed to delete task')
   }
 }
+export async function editTask(
+  id: number,
+  title: string,
+  description: string
+): Promise<Task> {
+  const response = await fetch(`${API_URL}/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      title,
+      description: description.trim() === '' ? null : description,
+    }),
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to edit task')
+  }
+
+  const data = await response.json()
+
+  return data.task
+}

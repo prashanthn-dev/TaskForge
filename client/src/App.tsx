@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getTasks, createTask, updateTask, deleteTask, type Task } from './services/taskService'
+import { getTasks, createTask, updateTask, deleteTask, editTask, type Task } from './services/taskService'
 import './App.css'
 
 function App() {
@@ -12,6 +12,11 @@ function App() {
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editDescription, setEditDescription] = useState('')
+  const [editError, setEditError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     async function loadTasks() {
@@ -85,6 +90,44 @@ function App() {
     } catch (error) {
       console.error('Error deleting task:', error)
       setStatusError('Could not delete the task. Please try again.')
+    }
+  }
+    function openEdit(task: Task) {
+    setEditingTask(task)
+    setEditTitle(task.title)
+    setEditDescription(task.description ?? '')
+    setEditError('')
+  }
+
+  function closeEdit() {
+    setEditingTask(null)
+    setEditError('')
+  }
+
+  async function saveEdit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+
+    if (!editingTask || !editTitle.trim() || saving) return
+
+    try {
+      setSaving(true)
+      setEditError('')
+
+      const updatedTask = await editTask(
+        editingTask.id,
+        editTitle,
+        editDescription
+      )
+
+      setTasks(prev =>
+        prev.map(task => (task.id === updatedTask.id ? updatedTask : task))
+      )
+      closeEdit()
+    } catch (error) {
+      console.error('Error saving task:', error)
+      setEditError('Could not save changes. Please try again.')
+    } finally {
+      setSaving(false)
     }
   }
   function closeForm() {
@@ -233,7 +276,14 @@ function App() {
                       <option value="IN_PROGRESS">In Progress</option>
                       <option value="COMPLETED">Completed</option>
                     </select>
-
+                    <button
+                      type="button"
+                      className="edit-button"
+                      onClick={() => openEdit(task)}
+                      aria-label={`Edit ${task.title}`}
+                    >
+                      Edit
+                    </button>
                     <button
                       type="button"
                       className="delete-button"
@@ -302,7 +352,50 @@ function App() {
           </form>
         </div>
       )}
+      {editingTask && (
+        <div className="modal-overlay">
+          <form className="task-form" onSubmit={saveEdit}>
+            <h2>Edit Task</h2>
 
+            <label>Task Title</label>
+            <input
+              value={editTitle}
+              onChange={e => setEditTitle(e.target.value)}
+              placeholder="Enter task title"
+              required
+            />
+
+            <label>Description</label>
+            <textarea
+              value={editDescription}
+              onChange={e => setEditDescription(e.target.value)}
+              placeholder="Describe your task"
+            />
+
+            {editError && (
+              <p className="error-message">{editError}</p>
+            )}
+
+            <div className="form-actions">
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={closeEdit}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={saving}
+              >
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }

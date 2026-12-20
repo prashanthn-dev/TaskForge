@@ -707,3 +707,16 @@ button {
 .delete-button:hover {
   background: #fef3f2;
 }
+.edit-button {
+  padding: 6px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: transparent;
+  color: #344054;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.edit-button:hover {
+  background: #f2f4f7;
+}
