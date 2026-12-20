@@ -2,85 +2,82 @@ import { useEffect, useState } from 'react'
 import { getTasks, createTask, updateTask, type Task } from './services/taskService'
 import './App.css'
 
-
-
 function App() {
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [createError, setCreateError] = useState('')
-
-useEffect(() => {
-  async function loadTasks() {
-    try {
-      setLoading(true)
-      setError('')
-
-      const data = await getTasks()
-      setTasks(data)
-    } catch (error) {
-      console.error('Error loading tasks:', error)
-      setError('Failed to load tasks. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  loadTasks()
-}, [])
-
+  const [statusError, setStatusError] = useState('')
+  const [creating, setCreating] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
 
-  const completed = tasks.filter(
-    task => task.status === 'COMPLETED'
-  ).length
+  useEffect(() => {
+    async function loadTasks() {
+      try {
+        setLoading(true)
+        setError('')
 
-  const pending = tasks.filter(
-    task => task.status === 'PENDING'
-  ).length
+        const data = await getTasks()
+        setTasks(data)
+      } catch (error) {
+        console.error('Error loading tasks:', error)
+        setError('Failed to load tasks. Please try again.')
+      } finally {
+        setLoading(false)
+      }
+    }
 
-  const inProgress = tasks.filter(
-    task => task.status === 'IN_PROGRESS'
-  ).length
+    loadTasks()
+  }, [])
+
+  const completed = tasks.filter(task => task.status === 'COMPLETED').length
+  const pending = tasks.filter(task => task.status === 'PENDING').length
+  const inProgress = tasks.filter(task => task.status === 'IN_PROGRESS').length
 
   async function addTask(e: React.FormEvent<HTMLFormElement>) {
-  e.preventDefault()
+    e.preventDefault()
 
-  if (!title.trim()) return
+    if (!title.trim() || creating) return
 
-  try {
-    setCreateError('')
+    try {
+      setCreating(true)
+      setCreateError('')
 
-    const createdTask = await createTask(title, description, 1)
+      const createdTask = await createTask(title, description, 1)
 
-    setTasks(prev => [createdTask, ...prev])
-    setTitle('')
-    setDescription('')
-    setShowForm(false)
-
-  } catch (error) {
-    console.error('Error creating task:', error)
-    setCreateError('Failed to create task. Please try again.')
+      setTasks(prev => [createdTask, ...prev])
+      setTitle('')
+      setDescription('')
+      setShowForm(false)
+    } catch (error) {
+      console.error('Error creating task:', error)
+      setCreateError('Failed to create task. Please try again.')
+    } finally {
+      setCreating(false)
+    }
   }
-}
-async function handleStatusChange(
-  taskId: number,
-  status: Task['status']
-) {
-  try {
-    const updatedTask = await updateTask(taskId, status)
 
-    setTasks(prev =>
-      prev.map(task =>
-        task.id === taskId ? updatedTask : task
+  async function handleStatusChange(taskId: number, status: Task['status']) {
+    try {
+      setStatusError('')
+
+      const updatedTask = await updateTask(taskId, status)
+
+      setTasks(prev =>
+        prev.map(task => (task.id === taskId ? updatedTask : task))
       )
-    )
-  } catch (error) {
-    console.error('Error updating task status:', error)
+    } catch (error) {
+      console.error('Error updating task status:', error)
+      setStatusError('Could not update the task status. Please try again.')
+    }
   }
-}
+
+  function closeForm() {
+    setShowForm(false)
+    setCreateError('')
+  }
 
   return (
     <div className="app-layout">
@@ -190,12 +187,16 @@ async function handleStatusChange(
 
             <div className="task-list">
               {loading && (
-  <p className="empty-state">Loading tasks...</p>
-)}
+                <p className="empty-state">Loading tasks...</p>
+              )}
 
-{error && (
-  <p className="empty-state">{error}</p>
-)}
+              {error && (
+                <p className="empty-state">{error}</p>
+              )}
+
+              {statusError && (
+                <p className="error-message">{statusError}</p>
+              )}
 
               {tasks.map(task => (
                 <div className="task-row" key={task.id}>
@@ -205,23 +206,23 @@ async function handleStatusChange(
                   </div>
 
                   <select
-  className={`status ${task.status.toLowerCase()}`}
-  value={task.status}
-  onChange={e =>
-    handleStatusChange(
-      task.id,
-      e.target.value as Task['status']
-    )
-  }
->
-  <option value="PENDING">Pending</option>
-  <option value="IN_PROGRESS">In Progress</option>
-  <option value="COMPLETED">Completed</option>
-</select>
+                    className={`status ${task.status.toLowerCase()}`}
+                    value={task.status}
+                    onChange={e =>
+                      handleStatusChange(
+                        task.id,
+                        e.target.value as Task['status']
+                      )
+                    }
+                  >
+                    <option value="PENDING">Pending</option>
+                    <option value="IN_PROGRESS">In Progress</option>
+                    <option value="COMPLETED">Completed</option>
+                  </select>
                 </div>
               ))}
 
-              {tasks.length === 0 && (
+              {!loading && !error && tasks.length === 0 && (
                 <p className="empty-state">
                   No tasks yet. Create your first task!
                 </p>
@@ -252,20 +253,26 @@ async function handleStatusChange(
               onChange={e => setDescription(e.target.value)}
               placeholder="Describe your task"
             />
+
             {createError && (
-  <p className="error-message">{createError}</p>
-)}
+              <p className="error-message">{createError}</p>
+            )}
+
             <div className="form-actions">
               <button
                 type="button"
                 className="secondary-button"
-                onClick={() => setShowForm(false)}
+                onClick={closeForm}
               >
                 Cancel
               </button>
 
-              <button type="submit" className="primary-button">
-                Create Task
+              <button
+                type="submit"
+                className="primary-button"
+                disabled={creating}
+              >
+                {creating ? 'Creating...' : 'Create Task'}
               </button>
             </div>
           </form>
