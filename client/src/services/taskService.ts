@@ -1,3 +1,4 @@
+import { getToken, UnauthorizedError } from './authService'
 
 const API_URL = `${import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api'}/tasks`
 
@@ -8,8 +9,24 @@ export type Task = {
   status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'
 }
 
+async function request(url: string, options: RequestInit = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${getToken() ?? ''}`,
+    },
+  })
+
+  if (response.status === 401) {
+    throw new UnauthorizedError()
+  }
+
+  return response
+}
+
 export async function getTasks(): Promise<Task[]> {
-  const response = await fetch(API_URL)
+  const response = await request(API_URL)
 
   if (!response.ok) {
     throw new Error('Failed to fetch tasks')
@@ -22,19 +39,11 @@ export async function getTasks(): Promise<Task[]> {
 
 export async function createTask(
   title: string,
-  description: string,
-  userId: number
+  description: string
 ): Promise<Task> {
-  const response = await fetch(API_URL, {
+  const response = await request(API_URL, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      title,
-      description,
-      userId,
-    }),
+    body: JSON.stringify({ title, description }),
   })
 
   if (!response.ok) {
@@ -45,15 +54,13 @@ export async function createTask(
 
   return data.task
 }
+
 export async function updateTask(
   id: number,
   status: Task['status']
 ): Promise<Task> {
-  const response = await fetch(`${API_URL}/${id}`, {
+  const response = await request(`${API_URL}/${id}`, {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-    },
     body: JSON.stringify({ status }),
   })
 
@@ -65,25 +72,14 @@ export async function updateTask(
 
   return data.task
 }
-export async function deleteTask(id: number): Promise<void> {
-  const response = await fetch(`${API_URL}/${id}`, {
-    method: 'DELETE',
-  })
 
-  if (!response.ok) {
-    throw new Error('Failed to delete task')
-  }
-}
 export async function editTask(
   id: number,
   title: string,
   description: string
 ): Promise<Task> {
-  const response = await fetch(`${API_URL}/${id}`, {
+  const response = await request(`${API_URL}/${id}`, {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-    },
     body: JSON.stringify({
       title,
       description: description.trim() === '' ? null : description,
@@ -97,4 +93,14 @@ export async function editTask(
   const data = await response.json()
 
   return data.task
+}
+
+export async function deleteTask(id: number): Promise<void> {
+  const response = await request(`${API_URL}/${id}`, {
+    method: 'DELETE',
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to delete task')
+  }
 }

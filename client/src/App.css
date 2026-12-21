@@ -709,14 +709,14 @@ button {
 }
 .edit-button {
   padding: 6px 12px;
-  border: 1px solid #d0d5dd;
+  border: 1px solid #64c689;
   border-radius: 8px;
   background: transparent;
-  color: #344054;
+  color: #18c238d4;
   font-size: 13px;
   cursor: pointer;
 }
 
 .edit-button:hover {
-  background: #f2f4f7;
+  background: #ecfdf3;
 }

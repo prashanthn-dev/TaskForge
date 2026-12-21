@@ -50,7 +50,7 @@ function App() {
       setCreating(true)
       setCreateError('')
 
-      const createdTask = await createTask(title, description, 1)
+      const createdTask = await createTask(title, description)
 
       setTasks(prev => [createdTask, ...prev])
       setTitle('')
