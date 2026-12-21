@@ -13,7 +13,11 @@ function isValidStatus(value: unknown): value is TaskStatus {
 
 export const getTasks = async (req: Request, res: Response) => {
   try {
+    // requireAuth guarantees req.userId is set
+    const userId = req.userId as number;
+
     const tasks = await prisma.task.findMany({
+      where: { userId },
       orderBy: { createdAt: "desc" },
     });
 
@@ -34,12 +38,13 @@ export const getTasks = async (req: Request, res: Response) => {
 
 export const createTask = async (req: Request, res: Response) => {
   try {
-    const { title, description, userId } = req.body;
+    const userId = req.userId as number;
+    const { title, description } = req.body ?? {};
 
-    if (typeof title !== "string" || !title.trim() || !userId) {
+    if (typeof title !== "string" || !title.trim()) {
       res.status(400).json({
         success: false,
-        message: "Title and userId are required",
+        message: "Title is required",
       });
       return;
     }
@@ -52,20 +57,11 @@ export const createTask = async (req: Request, res: Response) => {
       return;
     }
 
-    const numericUserId = Number(userId);
-    if (!Number.isInteger(numericUserId) || numericUserId < 1) {
-      res.status(400).json({
-        success: false,
-        message: "userId must be a valid number",
-      });
-      return;
-    }
-
     const task = await prisma.task.create({
       data: {
         title: title.trim(),
         description: typeof description === "string" ? description : null,
-        userId: numericUserId,
+        userId,
       },
     });
 
@@ -86,8 +82,9 @@ export const createTask = async (req: Request, res: Response) => {
 
 export const updateTask = async (req: Request, res: Response) => {
   try {
+    const userId = req.userId as number;
     const id = Number(req.params.id);
-    const { status, title, description } = req.body;
+    const { status, title, description } = req.body ?? {};
 
     if (!Number.isInteger(id) || id < 1) {
       res.status(400).json({
@@ -148,8 +145,9 @@ export const updateTask = async (req: Request, res: Response) => {
       return;
     }
 
+    // Matching on userId too means you can only change your own tasks
     const updatedTask = await prisma.task.update({
-      where: { id },
+      where: { id, userId },
       data,
     });
 
@@ -178,6 +176,7 @@ export const updateTask = async (req: Request, res: Response) => {
 
 export const deleteTask = async (req: Request, res: Response) => {
   try {
+    const userId = req.userId as number;
     const id = Number(req.params.id);
 
     if (!Number.isInteger(id) || id < 1) {
@@ -189,7 +188,7 @@ export const deleteTask = async (req: Request, res: Response) => {
     }
 
     await prisma.task.delete({
-      where: { id },
+      where: { id, userId },
     });
 
     res.status(200).json({

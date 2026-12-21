@@ -5,8 +5,11 @@ import {
   updateTask,
   deleteTask,
 } from "../controllers/task.controller.js";
+import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
+
+router.use(requireAuth);
 
 router.get("/", getTasks);
 router.post("/", createTask);
