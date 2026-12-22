@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { getTasks, createTask, updateTask, deleteTask, editTask, type Task } from './services/taskService'
 import './App.css'
+import LoginPage from './LoginPage'
+import { getStoredUser, type AuthUser } from './services/authService'
 
 function App() {
+  const [user, setUser] = useState<AuthUser | null>(getStoredUser())
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -19,6 +22,7 @@ function App() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
+        if (!user) return
     async function loadTasks() {
       try {
         setLoading(true)
@@ -35,7 +39,7 @@ function App() {
     }
 
     loadTasks()
-  }, [])
+  }, [user])
 
   const completed = tasks.filter(task => task.status === 'COMPLETED').length
   const pending = tasks.filter(task => task.status === 'PENDING').length
@@ -134,8 +138,12 @@ function App() {
     setShowForm(false)
     setCreateError('')
   }
+  if (!user) {
+    return <LoginPage onLoggedIn={setUser} />
+  }
 
   return (
+   
     <div className="app-layout">
 
       <aside className="sidebar">

@@ -720,3 +720,76 @@ button {
 .edit-button:hover {
   background: #ecfdf3;
 }
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #f5f6fa;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 32px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.1);
+  text-align: left;
+  color: #101828;
+}
+
+.auth-brand {
+  margin-bottom: 12px;
+}
+
+.auth-card h2 {
+  margin: 0;
+}
+
+.auth-subtitle {
+  margin: 0 0 8px;
+  color: #667085;
+  font-size: 14px;
+}
+
+.auth-card label {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-card input {
+  padding: 10px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #101828;
+  background: #ffffff;
+}
+
+.auth-submit {
+  margin-top: 16px;
+  width: 100%;
+}
+
+.auth-switch {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: #667085;
+}
+
+.link-button {
+  border: none;
+  background: none;
+  padding: 0;
+  color: #5b5bd6;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
