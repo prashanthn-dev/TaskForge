@@ -831,3 +831,18 @@ button {
   color: #d92d20;
   font-size: 14px;
 }
+.logout-button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background: rgba(127, 127, 127, 0.12);
+}

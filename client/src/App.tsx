@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { getTasks, createTask, updateTask, deleteTask, editTask, type Task } from './services/taskService'
 import './App.css'
 import LoginPage from './LoginPage'
-import { getStoredUser, type AuthUser } from './services/authService'
+import { getStoredUser, clearSession, UnauthorizedError, type AuthUser } from './services/authService'
 
 function App() {
   const [user, setUser] = useState<AuthUser | null>(getStoredUser())
@@ -31,6 +31,7 @@ function App() {
         const data = await getTasks()
         setTasks(data)
       } catch (error) {
+        if (error instanceof UnauthorizedError) return handleLogout()
         console.error('Error loading tasks:', error)
         setError('Failed to load tasks. Please try again.')
       } finally {
@@ -61,6 +62,7 @@ function App() {
       setDescription('')
       setShowForm(false)
     } catch (error) {
+      if (error instanceof UnauthorizedError) return handleLogout()
       console.error('Error creating task:', error)
       setCreateError('Failed to create task. Please try again.')
     } finally {
@@ -78,6 +80,7 @@ function App() {
         prev.map(task => (task.id === taskId ? updatedTask : task))
       )
     } catch (error) {
+      if (error instanceof UnauthorizedError) return handleLogout()
       console.error('Error updating task status:', error)
       setStatusError('Could not update the task status. Please try again.')
     }
@@ -92,6 +95,7 @@ function App() {
 
       setTasks(prev => prev.filter(task => task.id !== taskId))
     } catch (error) {
+      if (error instanceof UnauthorizedError) return handleLogout()
       console.error('Error deleting task:', error)
       setStatusError('Could not delete the task. Please try again.')
     }
@@ -128,6 +132,7 @@ function App() {
       )
       closeEdit()
     } catch (error) {
+      if (error instanceof UnauthorizedError) return handleLogout()
       console.error('Error saving task:', error)
       setEditError('Could not save changes. Please try again.')
     } finally {
@@ -138,10 +143,27 @@ function App() {
     setShowForm(false)
     setCreateError('')
   }
+    function handleLogout() {
+    clearSession()
+    setTasks([])
+    setUser(null)
+  }
   if (!user) {
     return <LoginPage onLoggedIn={setUser} />
   }
+  const initials =
+    user.name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(part => part[0].toUpperCase())
+      .join('') || 'U'
 
+  const firstName = user.name.split(' ')[0]
+
+  const hour = new Date().getHours()
+  const greeting =
+    hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'
   return (
    
     <div className="app-layout">
@@ -170,10 +192,17 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="profile">
-            <div className="avatar">TU</div>
+                        <div className="avatar">{initials}</div>
             <div>
-              <strong>Test User</strong>
-              <small>Workspace Member</small>
+                        <button
+            type="button"
+            className="logout-button"
+            onClick={handleLogout}
+          >
+            Log out
+          </button>
+              <strong>{user.name}</strong>
+              <small>{user.email}</small>
             </div>
           </div>
         </div>
@@ -200,7 +229,7 @@ function App() {
           <div className="welcome">
             <div>
               <p className="eyebrow">YOUR WORKSPACE</p>
-              <h1>Good morning, Test User 👋</h1>
+                            <h1>{greeting}, {firstName} 👋</h1>
               <p>Here's what's happening with your tasks today.</p>
             </div>
           </div>
@@ -254,11 +283,9 @@ function App() {
                 <p className="empty-state">Loading tasks...</p>
               )}
 
-                      {error && (
-          <p className="auth-error" role="alert">
-            {error}
-          </p>
-        )}
+              {error && (
+                <p className="empty-state">{error}</p>
+              )}
 
               {statusError && (
                 <p className="error-message">{statusError}</p>
