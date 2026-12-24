@@ -254,9 +254,11 @@ function App() {
                 <p className="empty-state">Loading tasks...</p>
               )}
 
-              {error && (
-                <p className="empty-state">{error}</p>
-              )}
+                      {error && (
+          <p className="auth-error" role="alert">
+            {error}
+          </p>
+        )}
 
               {statusError && (
                 <p className="error-message">{statusError}</p>

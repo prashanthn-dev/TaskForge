@@ -793,3 +793,41 @@ button {
   font-weight: 600;
   cursor: pointer;
 }
+.password-field {
+  position: relative;
+  display: flex;
+}
+
+.password-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 44px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: none;
+  background: none;
+  color: #667085;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  color: #101828;
+}
+
+.auth-error {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #fda29b;
+  border-radius: 8px;
+  background: #fef3f2;
+  color: #d92d20;
+  font-size: 14px;
+}
