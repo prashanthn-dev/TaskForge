@@ -12,6 +12,7 @@ model task {
   title       String
   description String?     @db.Text
   status      task_status @default(PENDING)
+  dueDate     DateTime?
   userId      Int
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
