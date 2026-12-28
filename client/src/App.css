@@ -846,3 +846,33 @@ button {
 .logout-button:hover {
   background: rgba(127, 127, 127, 0.12);
 }
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 4px;
+  color: #667085;
+  font-size: 13px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e4e7ec;
+}
+
+.google-button-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+  min-height: 44px;
+}
+
+.auth-hint {
+  margin: 0;
+  color: #667085;
+  font-size: 13px;
+  text-align: center;
+}

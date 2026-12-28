@@ -42,7 +42,7 @@ export function clearSession() {
 }
 
 async function sendAuth(
-  path: 'login' | 'register',
+  path: 'login' | 'register' | 'google',
   body: Record<string, string>
 ): Promise<AuthUser> {
   const response = await fetch(`${API}/auth/${path}`, {
@@ -68,4 +68,8 @@ export function login(email: string, password: string) {
 
 export function register(name: string, email: string, password: string) {
   return sendAuth('register', { name, email, password })
+}
+
+export function googleLogin(credential: string) {
+  return sendAuth('google', { credential })
 }

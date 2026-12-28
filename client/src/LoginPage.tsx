@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { login, register, type AuthUser } from './services/authService'
+import { login, register, googleLogin, type AuthUser } from './services/authService'
+import GoogleButton from './GoogleButton'
 
 type LoginPageProps = {
   onLoggedIn: (user: AuthUser) => void
@@ -21,7 +22,7 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
     setError('')
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
     if (submitting) return
@@ -33,6 +34,23 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
       const user = isRegister
         ? await register(name, email, password)
         : await login(email, password)
+
+      onLoggedIn(user)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleGoogle(credential: string) {
+    if (submitting) return
+
+    try {
+      setSubmitting(true)
+      setError('')
+
+      const user = await googleLogin(credential)
 
       onLoggedIn(user)
     } catch (err) {
@@ -149,7 +167,13 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
               ? 'Create Account'
               : 'Log In'}
         </button>
+        <div className="auth-divider">
+          <span>or</span>
+        </div>
 
+        <div className="google-button-wrap">
+          <GoogleButton onCredential={handleGoogle} onError={setError} />
+        </div>
         <p className="auth-switch">
           {isRegister ? 'Already have an account?' : 'New to TaskForge?'}{' '}
           <button type="button" className="link-button" onClick={switchMode}>
