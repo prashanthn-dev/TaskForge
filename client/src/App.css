@@ -876,3 +876,47 @@ button {
   font-size: 13px;
   text-align: center;
 }
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 200px;
+  padding: 9px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  font-size: 14px;
+  background: transparent;
+  color: inherit;
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-chip {
+  padding: 7px 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.filter-chip:hover {
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.filter-chip.active {
+  border-color: #5b5bd6;
+  background: #5b5bd6;
+  color: #ffffff;
+}

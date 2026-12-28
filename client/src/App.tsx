@@ -15,6 +15,8 @@ function App() {
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'ALL' | Task['status']>('ALL')
+  const [search, setSearch] = useState('')
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [editDescription, setEditDescription] = useState('')
@@ -45,6 +47,18 @@ function App() {
   const completed = tasks.filter(task => task.status === 'COMPLETED').length
   const pending = tasks.filter(task => task.status === 'PENDING').length
   const inProgress = tasks.filter(task => task.status === 'IN_PROGRESS').length
+    const searchText = search.trim().toLowerCase()
+
+  const visibleTasks = tasks.filter(task => {
+    const matchesStatus = statusFilter === 'ALL' || task.status === statusFilter
+
+    const matchesSearch =
+      !searchText ||
+      task.title.toLowerCase().includes(searchText) ||
+      (task.description ?? '').toLowerCase().includes(searchText)
+
+    return matchesStatus && matchesSearch
+  })
 
   async function addTask(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -277,7 +291,34 @@ function App() {
                 {tasks.length} tasks
               </span>
             </div>
+            <div className="filter-bar">
+              <input
+                className="search-input"
+                type="search"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="Search tasks..."
+                aria-label="Search tasks"
+              />
 
+              <div className="filter-chips">
+                {([
+                  ['ALL', 'All'],
+                  ['PENDING', 'Pending'],
+                  ['IN_PROGRESS', 'In Progress'],
+                  ['COMPLETED', 'Completed'],
+                ] as const).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`filter-chip ${statusFilter === value ? 'active' : ''}`}
+                    onClick={() => setStatusFilter(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="task-list">
               {loading && (
                 <p className="empty-state">Loading tasks...</p>
@@ -291,7 +332,7 @@ function App() {
                 <p className="error-message">{statusError}</p>
               )}
 
-              {tasks.map(task => (
+                            {visibleTasks.map(task => (
                 <div className="task-row" key={task.id}>
                   <div className="task-details">
                     <h3>{task.title}</h3>
@@ -338,6 +379,12 @@ function App() {
                   No tasks yet. Create your first task!
                 </p>
               )}
+                            {!loading &&
+                !error &&
+                tasks.length > 0 &&
+                visibleTasks.length === 0 && (
+                  <p className="empty-state">No tasks match your search.</p>
+                )}
 
             </div>
           </section>
