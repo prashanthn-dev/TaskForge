@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getTasks, createTask, updateTask, deleteTask, editTask, type Task } from './services/taskService'
 import './App.css'
+import ThemeToggle from './ThemeToggle'
 import LoginPage from './LoginPage'
 import { getStoredUser, clearSession, UnauthorizedError, type AuthUser } from './services/authService'
 function formatDueDate(iso: string) {
@@ -234,7 +235,7 @@ function App() {
             <span>◷</span> Activity
           </a>
         </nav>
-
+         
         <div className="sidebar-bottom">
           <div className="profile">
                         <div className="avatar">{initials}</div>
@@ -261,12 +262,18 @@ function App() {
             <strong> Dashboard</strong>
           </div>
 
-          <button
-            className="primary-button"
-            onClick={() => setShowForm(true)}
-          >
-            + Create Task
-          </button>
+                    <div className="topbar-actions">
+            <ThemeToggle />
+
+            <button
+              className="primary-button"
+              onClick={() => setShowForm(true)}
+            >
+              + Create Task
+            </button>
+          </div>
+          
+          
         </header>
 
         <section className="dashboard">

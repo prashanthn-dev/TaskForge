@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { login, register, googleLogin, type AuthUser } from './services/authService'
 import GoogleButton from './GoogleButton'
-
+import ThemeToggle from './ThemeToggle'
 type LoginPageProps = {
   onLoggedIn: (user: AuthUser) => void
 }
@@ -62,6 +62,7 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
 
   return (
     <div className="auth-page">
+            <ThemeToggle className="theme-toggle-floating" />
       <form className="auth-card" onSubmit={handleSubmit}>
         <div className="brand auth-brand">
           <span className="brand-icon">T</span>
