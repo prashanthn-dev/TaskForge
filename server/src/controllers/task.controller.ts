@@ -11,9 +11,35 @@ function isValidStatus(value: unknown): value is TaskStatus {
   );
 }
 
+// Accepts "YYYY-MM-DD", or null / "" to clear the date
+function parseDueDate(
+  value: unknown
+): { ok: true; value: Date | null } | { ok: false } {
+  if (value === null || value === "") {
+    return { ok: true, value: null };
+  }
+
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return { ok: false };
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+
+  // Rejects impossible dates such as 2027-02-31
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
+    return { ok: false };
+  }
+
+  return { ok: true, value: date };
+}
+
+const DUE_DATE_MESSAGE = "Due date must be a real date like 2027-01-15";
+
 export const getTasks = async (req: Request, res: Response) => {
   try {
-    // requireAuth guarantees req.userId is set
     const userId = req.userId as number;
 
     const tasks = await prisma.task.findMany({
@@ -39,7 +65,7 @@ export const getTasks = async (req: Request, res: Response) => {
 export const createTask = async (req: Request, res: Response) => {
   try {
     const userId = req.userId as number;
-    const { title, description } = req.body ?? {};
+    const { title, description, dueDate } = req.body ?? {};
 
     if (typeof title !== "string" || !title.trim()) {
       res.status(400).json({
@@ -57,10 +83,27 @@ export const createTask = async (req: Request, res: Response) => {
       return;
     }
 
+    let parsedDueDate: Date | null = null;
+
+    if (dueDate !== undefined) {
+      const result = parseDueDate(dueDate);
+
+      if (!result.ok) {
+        res.status(400).json({
+          success: false,
+          message: DUE_DATE_MESSAGE,
+        });
+        return;
+      }
+
+      parsedDueDate = result.value;
+    }
+
     const task = await prisma.task.create({
       data: {
         title: title.trim(),
         description: typeof description === "string" ? description : null,
+        dueDate: parsedDueDate,
         userId,
       },
     });
@@ -84,7 +127,7 @@ export const updateTask = async (req: Request, res: Response) => {
   try {
     const userId = req.userId as number;
     const id = Number(req.params.id);
-    const { status, title, description } = req.body ?? {};
+    const { status, title, description, dueDate } = req.body ?? {};
 
     if (!Number.isInteger(id) || id < 1) {
       res.status(400).json({
@@ -98,6 +141,7 @@ export const updateTask = async (req: Request, res: Response) => {
       status?: TaskStatus;
       title?: string;
       description?: string | null;
+      dueDate?: Date | null;
     } = {};
 
     if (status !== undefined) {
@@ -135,6 +179,20 @@ export const updateTask = async (req: Request, res: Response) => {
         return;
       }
       data.description = description;
+    }
+
+    if (dueDate !== undefined) {
+      const result = parseDueDate(dueDate);
+
+      if (!result.ok) {
+        res.status(400).json({
+          success: false,
+          message: DUE_DATE_MESSAGE,
+        });
+        return;
+      }
+
+      data.dueDate = result.value;
     }
 
     if (Object.keys(data).length === 0) {

@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma.js";
+import { OAuth2Client } from "google-auth-library";
+import { randomBytes } from "crypto";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -149,6 +151,84 @@ export const login = async (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       message: "Failed to log in",
+    });
+  }
+};
+export const googleLogin = async (req: Request, res: Response) => {
+  try {
+    const googleClientId = process.env.GOOGLE_CLIENT_ID;
+
+    if (!googleClientId) {
+      console.error("GOOGLE_CLIENT_ID is not set in server/.env");
+      res.status(500).json({
+        success: false,
+        message: "Google sign-in is not set up on the server",
+      });
+      return;
+    }
+
+    const { credential } = req.body ?? {};
+
+    if (typeof credential !== "string" || !credential) {
+      res.status(400).json({
+        success: false,
+        message: "Google credential is required",
+      });
+      return;
+    }
+
+    const googleClient = new OAuth2Client(googleClientId);
+
+    let payload;
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: googleClientId,
+      });
+      payload = ticket.getPayload();
+    } catch {
+      res.status(401).json({
+        success: false,
+        message: "Google sign-in failed. Please try again",
+      });
+      return;
+    }
+
+    if (!payload || !payload.email || !payload.email_verified) {
+      res.status(401).json({
+        success: false,
+        message: "Your Google email could not be verified",
+      });
+      return;
+    }
+
+    const email = payload.email.trim().toLowerCase();
+    const name = (payload.name ?? email.split("@")[0]).slice(0, 191);
+
+    let user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user) {
+      // Google users have no password. Store a random value nobody can use.
+      const unusablePassword = randomBytes(32).toString("hex");
+      const passwordHash = await bcrypt.hash(unusablePassword, 10);
+
+      user = await prisma.user.create({
+        data: { name, email, passwordHash },
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Logged in with Google",
+      token: createToken(user.id),
+      user: { id: user.id, name: user.name, email: user.email },
+    });
+  } catch (error) {
+    console.error("Google login error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to log in with Google",
     });
   }
 };
