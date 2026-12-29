@@ -7,6 +7,7 @@ export type Task = {
   title: string
   description: string | null
   status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'
+  dueDate: string | null
 }
 
 async function request(url: string, options: RequestInit = {}) {
@@ -39,11 +40,16 @@ export async function getTasks(): Promise<Task[]> {
 
 export async function createTask(
   title: string,
-  description: string
+  description: string,
+  dueDate: string
 ): Promise<Task> {
   const response = await request(API_URL, {
     method: 'POST',
-    body: JSON.stringify({ title, description }),
+    body: JSON.stringify({
+      title,
+      description,
+      dueDate: dueDate === '' ? null : dueDate,
+    }),
   })
 
   if (!response.ok) {
@@ -76,13 +82,15 @@ export async function updateTask(
 export async function editTask(
   id: number,
   title: string,
-  description: string
+  description: string,
+  dueDate: string
 ): Promise<Task> {
   const response = await request(`${API_URL}/${id}`, {
     method: 'PUT',
     body: JSON.stringify({
       title,
       description: description.trim() === '' ? null : description,
+      dueDate: dueDate === '' ? null : dueDate,
     }),
   })
 

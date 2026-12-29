@@ -3,7 +3,24 @@ import { getTasks, createTask, updateTask, deleteTask, editTask, type Task } fro
 import './App.css'
 import LoginPage from './LoginPage'
 import { getStoredUser, clearSession, UnauthorizedError, type AuthUser } from './services/authService'
+function formatDueDate(iso: string) {
+  const [year, month, day] = iso.slice(0, 10).split('-').map(Number)
 
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+function isOverdue(iso: string, status: Task['status']) {
+  if (status === 'COMPLETED') return false
+
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+
+  return iso.slice(0, 10) < today
+}
 function App() {
   const [user, setUser] = useState<AuthUser | null>(getStoredUser())
   const [tasks, setTasks] = useState<Task[]>([])
@@ -15,6 +32,8 @@ function App() {
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+    const [dueDate, setDueDate] = useState('')
+  const [editDueDate, setEditDueDate] = useState('')
   const [statusFilter, setStatusFilter] = useState<'ALL' | Task['status']>('ALL')
   const [search, setSearch] = useState('')
   const [editingTask, setEditingTask] = useState<Task | null>(null)
@@ -69,11 +88,11 @@ function App() {
       setCreating(true)
       setCreateError('')
 
-      const createdTask = await createTask(title, description)
-
+            const createdTask = await createTask(title, description, dueDate)
       setTasks(prev => [createdTask, ...prev])
       setTitle('')
       setDescription('')
+      setDueDate('')
       setShowForm(false)
     } catch (error) {
       if (error instanceof UnauthorizedError) return handleLogout()
@@ -118,6 +137,7 @@ function App() {
     setEditingTask(task)
     setEditTitle(task.title)
     setEditDescription(task.description ?? '')
+    setEditDueDate(task.dueDate ? task.dueDate.slice(0, 10) : '')
     setEditError('')
   }
 
@@ -135,10 +155,11 @@ function App() {
       setSaving(true)
       setEditError('')
 
-      const updatedTask = await editTask(
+            const updatedTask = await editTask(
         editingTask.id,
         editTitle,
-        editDescription
+        editDescription,
+        editDueDate
       )
 
       setTasks(prev =>
@@ -337,6 +358,18 @@ function App() {
                   <div className="task-details">
                     <h3>{task.title}</h3>
                     <p>{task.description}</p>
+                                        {task.dueDate && (
+                      <span
+                        className={`due-date ${
+                          isOverdue(task.dueDate, task.status) ? 'overdue' : ''
+                        }`}
+                      >
+                        {isOverdue(task.dueDate, task.status)
+                          ? 'Overdue · '
+                          : 'Due '}
+                        {formatDueDate(task.dueDate)}
+                      </span>
+                    )}
                   </div>
 
                                    <div className="task-actions">
@@ -411,7 +444,12 @@ function App() {
               onChange={e => setDescription(e.target.value)}
               placeholder="Describe your task"
             />
-
+            <label>Due date (optional)</label>
+            <input
+              type="date"
+              value={dueDate}
+              onChange={e => setDueDate(e.target.value)}
+            />
             {createError && (
               <p className="error-message">{createError}</p>
             )}
@@ -455,7 +493,12 @@ function App() {
               onChange={e => setEditDescription(e.target.value)}
               placeholder="Describe your task"
             />
-
+            <label>Due date (optional)</label>
+            <input
+              type="date"
+              value={editDueDate}
+              onChange={e => setEditDueDate(e.target.value)}
+            />
             {editError && (
               <p className="error-message">{editError}</p>
             )}

@@ -920,3 +920,14 @@ button {
   background: #5b5bd6;
   color: #ffffff;
 }
+.due-date {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #667085;
+}
+
+.due-date.overdue {
+  color: #d92d20;
+  font-weight: 600;
+}
