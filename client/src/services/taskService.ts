@@ -7,6 +7,7 @@ export type Task = {
   title: string
   description: string | null
   status: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'
+  priority: 'LOW' | 'MEDIUM' | 'HIGH'
   dueDate: string | null
 }
 
@@ -41,7 +42,8 @@ export async function getTasks(): Promise<Task[]> {
 export async function createTask(
   title: string,
   description: string,
-  dueDate: string
+  dueDate: string,
+  priority: Task['priority']
 ): Promise<Task> {
   const response = await request(API_URL, {
     method: 'POST',
@@ -49,6 +51,7 @@ export async function createTask(
       title,
       description,
       dueDate: dueDate === '' ? null : dueDate,
+      priority,
     }),
   })
 
@@ -83,7 +86,8 @@ export async function editTask(
   id: number,
   title: string,
   description: string,
-  dueDate: string
+  dueDate: string,
+  priority: Task['priority']
 ): Promise<Task> {
   const response = await request(`${API_URL}/${id}`, {
     method: 'PUT',
@@ -91,6 +95,7 @@ export async function editTask(
       title,
       description: description.trim() === '' ? null : description,
       dueDate: dueDate === '' ? null : dueDate,
+      priority,
     }),
   })
 

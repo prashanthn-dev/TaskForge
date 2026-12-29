@@ -4,10 +4,20 @@ import { prisma } from "../lib/prisma.js";
 const VALID_STATUSES = ["PENDING", "IN_PROGRESS", "COMPLETED"] as const;
 type TaskStatus = (typeof VALID_STATUSES)[number];
 
+const VALID_PRIORITIES = ["LOW", "MEDIUM", "HIGH"] as const;
+type TaskPriority = (typeof VALID_PRIORITIES)[number];
+
 function isValidStatus(value: unknown): value is TaskStatus {
   return (
     typeof value === "string" &&
     (VALID_STATUSES as readonly string[]).includes(value)
+  );
+}
+
+function isValidPriority(value: unknown): value is TaskPriority {
+  return (
+    typeof value === "string" &&
+    (VALID_PRIORITIES as readonly string[]).includes(value)
   );
 }
 
@@ -37,6 +47,7 @@ function parseDueDate(
 }
 
 const DUE_DATE_MESSAGE = "Due date must be a real date like 2027-01-15";
+const PRIORITY_MESSAGE = "Priority must be LOW, MEDIUM or HIGH";
 
 export const getTasks = async (req: Request, res: Response) => {
   try {
@@ -65,7 +76,7 @@ export const getTasks = async (req: Request, res: Response) => {
 export const createTask = async (req: Request, res: Response) => {
   try {
     const userId = req.userId as number;
-    const { title, description, dueDate } = req.body ?? {};
+    const { title, description, dueDate, priority } = req.body ?? {};
 
     if (typeof title !== "string" || !title.trim()) {
       res.status(400).json({
@@ -99,11 +110,26 @@ export const createTask = async (req: Request, res: Response) => {
       parsedDueDate = result.value;
     }
 
+    let taskPriority: TaskPriority = "MEDIUM";
+
+    if (priority !== undefined) {
+      if (!isValidPriority(priority)) {
+        res.status(400).json({
+          success: false,
+          message: PRIORITY_MESSAGE,
+        });
+        return;
+      }
+
+      taskPriority = priority;
+    }
+
     const task = await prisma.task.create({
       data: {
         title: title.trim(),
         description: typeof description === "string" ? description : null,
         dueDate: parsedDueDate,
+        priority: taskPriority,
         userId,
       },
     });
@@ -127,7 +153,7 @@ export const updateTask = async (req: Request, res: Response) => {
   try {
     const userId = req.userId as number;
     const id = Number(req.params.id);
-    const { status, title, description, dueDate } = req.body ?? {};
+    const { status, title, description, dueDate, priority } = req.body ?? {};
 
     if (!Number.isInteger(id) || id < 1) {
       res.status(400).json({
@@ -142,6 +168,7 @@ export const updateTask = async (req: Request, res: Response) => {
       title?: string;
       description?: string | null;
       dueDate?: Date | null;
+      priority?: TaskPriority;
     } = {};
 
     if (status !== undefined) {
@@ -193,6 +220,18 @@ export const updateTask = async (req: Request, res: Response) => {
       }
 
       data.dueDate = result.value;
+    }
+
+    if (priority !== undefined) {
+      if (!isValidPriority(priority)) {
+        res.status(400).json({
+          success: false,
+          message: PRIORITY_MESSAGE,
+        });
+        return;
+      }
+
+      data.priority = priority;
     }
 
     if (Object.keys(data).length === 0) {

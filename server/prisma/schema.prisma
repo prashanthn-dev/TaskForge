@@ -8,15 +8,16 @@ datasource db {
 }
 
 model task {
-  id          Int         @id @default(autoincrement())
+  id          Int           @id @default(autoincrement())
   title       String
-  description String?     @db.Text
-  status      task_status @default(PENDING)
+  description String?       @db.Text
+  status      task_status   @default(PENDING)
+  priority    task_priority @default(MEDIUM)
   dueDate     DateTime?
   userId      Int
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  user        user        @relation(fields: [userId], references: [id], onDelete: Cascade, map: "Task_userId_fkey")
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  user        user          @relation(fields: [userId], references: [id], onDelete: Cascade, map: "Task_userId_fkey")
 
   @@index([userId], map: "Task_userId_idx")
   @@map("Task")
@@ -38,4 +39,9 @@ enum task_status {
   PENDING
   IN_PROGRESS
   COMPLETED
+}
+enum task_priority {
+  LOW
+  MEDIUM
+  HIGH
 }

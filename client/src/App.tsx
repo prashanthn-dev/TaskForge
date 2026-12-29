@@ -21,6 +21,11 @@ function isOverdue(iso: string, status: Task['status']) {
 
   return iso.slice(0, 10) < today
 }
+const PRIORITY_LABELS: Record<Task['priority'], string> = {
+  LOW: 'Low',
+  MEDIUM: 'Medium',
+  HIGH: 'High',
+}
 function App() {
   const [user, setUser] = useState<AuthUser | null>(getStoredUser())
   const [tasks, setTasks] = useState<Task[]>([])
@@ -34,6 +39,8 @@ function App() {
   const [description, setDescription] = useState('')
     const [dueDate, setDueDate] = useState('')
   const [editDueDate, setEditDueDate] = useState('')
+    const [priority, setPriority] = useState<Task['priority']>('MEDIUM')
+  const [editPriority, setEditPriority] = useState<Task['priority']>('MEDIUM')
   const [statusFilter, setStatusFilter] = useState<'ALL' | Task['status']>('ALL')
   const [search, setSearch] = useState('')
   const [editingTask, setEditingTask] = useState<Task | null>(null)
@@ -88,11 +95,12 @@ function App() {
       setCreating(true)
       setCreateError('')
 
-            const createdTask = await createTask(title, description, dueDate)
+                 const createdTask = await createTask(title, description, dueDate, priority)
       setTasks(prev => [createdTask, ...prev])
       setTitle('')
       setDescription('')
       setDueDate('')
+            setPriority('MEDIUM')
       setShowForm(false)
     } catch (error) {
       if (error instanceof UnauthorizedError) return handleLogout()
@@ -138,6 +146,7 @@ function App() {
     setEditTitle(task.title)
     setEditDescription(task.description ?? '')
     setEditDueDate(task.dueDate ? task.dueDate.slice(0, 10) : '')
+        setEditPriority(task.priority)
     setEditError('')
   }
 
@@ -155,11 +164,12 @@ function App() {
       setSaving(true)
       setEditError('')
 
-            const updatedTask = await editTask(
+                 const updatedTask = await editTask(
         editingTask.id,
         editTitle,
         editDescription,
-        editDueDate
+        editDueDate,
+        editPriority
       )
 
       setTasks(prev =>
@@ -356,7 +366,14 @@ function App() {
                             {visibleTasks.map(task => (
                 <div className="task-row" key={task.id}>
                   <div className="task-details">
-                    <h3>{task.title}</h3>
+                                        <div className="task-title-row">
+                      <h3>{task.title}</h3>
+                      <span
+                        className={`priority-badge ${task.priority.toLowerCase()}`}
+                      >
+                        {PRIORITY_LABELS[task.priority]}
+                      </span>
+                    </div>
                     <p>{task.description}</p>
                                         {task.dueDate && (
                       <span
@@ -450,6 +467,16 @@ function App() {
               value={dueDate}
               onChange={e => setDueDate(e.target.value)}
             />
+                        <label>Priority</label>
+            <select
+              className="form-select"
+              value={priority}
+              onChange={e => setPriority(e.target.value as Task['priority'])}
+            >
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+            </select>
             {createError && (
               <p className="error-message">{createError}</p>
             )}
@@ -499,6 +526,18 @@ function App() {
               value={editDueDate}
               onChange={e => setEditDueDate(e.target.value)}
             />
+                        <label>Priority</label>
+            <select
+              className="form-select"
+              value={editPriority}
+              onChange={e =>
+                setEditPriority(e.target.value as Task['priority'])
+              }
+            >
+              <option value="LOW">Low</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="HIGH">High</option>
+            </select>
             {editError && (
               <p className="error-message">{editError}</p>
             )}
