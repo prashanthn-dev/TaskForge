@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from 'react'
 import {
   getTasks,
   createTask,
@@ -16,6 +22,7 @@ import {
 import LoginPage from './LoginPage'
 import ThemeToggle from './ThemeToggle'
 import { ToastContainer, useToasts } from './Toast'
+import { ConfettiLayer, useConfetti } from './Confetti'
 import './App.css'
 import './polish.css'
 
@@ -66,6 +73,12 @@ function isTypingTarget(target: EventTarget | null) {
   )
 }
 
+function originOf(element: HTMLElement) {
+  const rect = element.getBoundingClientRect()
+
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+}
+
 function App() {
   const [user, setUser] = useState<AuthUser | null>(getStoredUser())
   const [tasks, setTasks] = useState<Task[]>([])
@@ -98,6 +111,7 @@ function App() {
   )
 
   const { toasts, showToast, dismissToast } = useToasts()
+  const { bursts, fire: fireConfetti } = useConfetti()
 
   async function loadTasks() {
     try {
@@ -217,7 +231,11 @@ function App() {
     }
   }
 
-  async function handleStatusChange(taskId: number, status: Task['status']) {
+  async function handleStatusChange(
+    taskId: number,
+    status: Task['status'],
+    origin?: { x: number; y: number }
+  ) {
     try {
       const updatedTask = await updateTask(taskId, status)
 
@@ -225,10 +243,19 @@ function App() {
         prev.map(task => (task.id === taskId ? updatedTask : task))
       )
 
-      showToast(`Moved to ${STATUS_LABELS[status]}`, {
-        type: 'success',
-        duration: 2500,
-      })
+      if (status === 'COMPLETED') {
+        if (origin) fireConfetti(origin.x, origin.y)
+
+        showToast('Nice work! Task completed', {
+          type: 'success',
+          duration: 2500,
+        })
+      } else {
+        showToast(`Moved to ${STATUS_LABELS[status]}`, {
+          type: 'success',
+          duration: 2500,
+        })
+      }
     } catch (error) {
       if (error instanceof UnauthorizedError) return handleLogout()
 
@@ -500,28 +527,36 @@ function App() {
             <div className="stat-card">
               <span className="stat-icon purple">▦</span>
               <p>Total Tasks</p>
-              <h2>{show(tasks.length)}</h2>
+              <h2 key={String(show(tasks.length))} className="stat-value">
+                {show(tasks.length)}
+              </h2>
               <small>Tasks in your workspace</small>
             </div>
 
             <div className="stat-card">
               <span className="stat-icon orange">◷</span>
               <p>In Progress</p>
-              <h2>{show(inProgress)}</h2>
+              <h2 key={String(show(inProgress))} className="stat-value">
+                {show(inProgress)}
+              </h2>
               <small>Currently being worked on</small>
             </div>
 
             <div className="stat-card">
               <span className="stat-icon green">✓</span>
               <p>Completed</p>
-              <h2>{show(completed)}</h2>
+              <h2 key={String(show(completed))} className="stat-value">
+                {show(completed)}
+              </h2>
               <small>Successfully finished</small>
             </div>
 
             <div className="stat-card">
               <span className="stat-icon blue">☷</span>
               <p>Pending</p>
-              <h2>{show(pending)}</h2>
+              <h2 key={String(show(pending))} className="stat-value">
+                {show(pending)}
+              </h2>
               <small>Waiting to be started</small>
             </div>
 
@@ -620,73 +655,114 @@ function App() {
 
               {!loading &&
                 !loadError &&
-                visibleTasks.map(task => (
-                  <div className="task-row" key={task.id}>
-                    <div className="task-details">
-                      <div className="task-title-row">
-                        <h3>{task.title}</h3>
-                        <span
-                          className={`priority-badge ${task.priority.toLowerCase()}`}
-                        >
-                          {PRIORITY_LABELS[task.priority]}
-                        </span>
-                      </div>
+                visibleTasks.map((task, index) => {
+                  const done = task.status === 'COMPLETED'
 
-                      {task.description && <p>{task.description}</p>}
-
-                      {task.dueDate && (
-                        <span
-                          className={`due-date ${
-                            isOverdue(task.dueDate, task.status)
-                              ? 'overdue'
-                              : ''
-                          }`}
-                        >
-                          {isOverdue(task.dueDate, task.status)
-                            ? 'Overdue · '
-                            : 'Due '}
-                          {formatDueDate(task.dueDate)}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="task-actions">
-                      <select
-                        className={`status ${task.status.toLowerCase()}`}
-                        value={task.status}
-                        aria-label={`Status of ${task.title}`}
-                        onChange={e =>
+                  return (
+                    <div
+                      className={`task-row ${done ? 'done' : ''}`}
+                      key={task.id}
+                      style={{ '--i': Math.min(index, 12) } as CSSProperties}
+                    >
+                      <button
+                        type="button"
+                        className={`check-button ${done ? 'checked' : ''}`}
+                        aria-pressed={done}
+                        aria-label={
+                          done
+                            ? `Mark "${task.title}" as pending`
+                            : `Mark "${task.title}" as completed`
+                        }
+                        onClick={e =>
                           handleStatusChange(
                             task.id,
-                            e.target.value as Task['status']
+                            done ? 'PENDING' : 'COMPLETED',
+                            originOf(e.currentTarget)
                           )
                         }
                       >
-                        <option value="PENDING">Pending</option>
-                        <option value="IN_PROGRESS">In Progress</option>
-                        <option value="COMPLETED">Completed</option>
-                      </select>
-
-                      <button
-                        type="button"
-                        className="edit-button"
-                        onClick={() => openEdit(task)}
-                        aria-label={`Edit ${task.title}`}
-                      >
-                        Edit
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
                       </button>
 
-                      <button
-                        type="button"
-                        className="delete-button"
-                        onClick={() => handleDelete(task)}
-                        aria-label={`Delete ${task.title}`}
-                      >
-                        Delete
-                      </button>
+                      <div className="task-details">
+                        <div className="task-title-row">
+                          <h3>{task.title}</h3>
+                          <span
+                            className={`priority-badge ${task.priority.toLowerCase()}`}
+                          >
+                            {PRIORITY_LABELS[task.priority]}
+                          </span>
+                        </div>
+
+                        {task.description && <p>{task.description}</p>}
+
+                        {task.dueDate && (
+                          <span
+                            className={`due-date ${
+                              isOverdue(task.dueDate, task.status)
+                                ? 'overdue'
+                                : ''
+                            }`}
+                          >
+                            {isOverdue(task.dueDate, task.status)
+                              ? 'Overdue · '
+                              : 'Due '}
+                            {formatDueDate(task.dueDate)}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="task-actions">
+                        <select
+                          className={`status ${task.status.toLowerCase()}`}
+                          value={task.status}
+                          aria-label={`Status of ${task.title}`}
+                          onChange={e =>
+                            handleStatusChange(
+                              task.id,
+                              e.target.value as Task['status'],
+                              originOf(e.currentTarget)
+                            )
+                          }
+                        >
+                          <option value="PENDING">Pending</option>
+                          <option value="IN_PROGRESS">In Progress</option>
+                          <option value="COMPLETED">Completed</option>
+                        </select>
+
+                        <button
+                          type="button"
+                          className="edit-button"
+                          onClick={() => openEdit(task)}
+                          aria-label={`Edit ${task.title}`}
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          type="button"
+                          className="delete-button"
+                          onClick={() => handleDelete(task)}
+                          aria-label={`Delete ${task.title}`}
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
 
               {!loading && !loadError && tasks.length === 0 && (
                 <div className="empty-card">
@@ -915,6 +991,7 @@ function App() {
       )}
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      <ConfettiLayer bursts={bursts} />
 
     </div>
   )

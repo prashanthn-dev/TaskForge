@@ -1,9 +1,10 @@
+import "dotenv/config";
 import { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { prisma } from "../lib/prisma.js";
 import { OAuth2Client } from "google-auth-library";
 import { randomBytes } from "crypto";
+import { prisma } from "../lib/prisma.js";
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -154,6 +155,7 @@ export const login = async (req: Request, res: Response) => {
     });
   }
 };
+
 export const googleLogin = async (req: Request, res: Response) => {
   try {
     const googleClientId = process.env.GOOGLE_CLIENT_ID;
@@ -167,9 +169,14 @@ export const googleLogin = async (req: Request, res: Response) => {
       return;
     }
 
-    const { credential } = req.body ?? {};
+    const { accessToken, credential } = req.body ?? {};
 
-    if (typeof credential !== "string" || !credential) {
+    const hasAccessToken =
+      typeof accessToken === "string" && accessToken.length > 0;
+    const hasCredential =
+      typeof credential === "string" && credential.length > 0;
+
+    if (!hasAccessToken && !hasCredential) {
       res.status(400).json({
         success: false,
         message: "Google credential is required",
@@ -179,13 +186,49 @@ export const googleLogin = async (req: Request, res: Response) => {
 
     const googleClient = new OAuth2Client(googleClientId);
 
-    let payload;
+    let email: string | undefined;
+    let emailVerified = false;
+    let displayName: string | undefined;
+
     try {
-      const ticket = await googleClient.verifyIdToken({
-        idToken: credential,
-        audience: googleClientId,
-      });
-      payload = ticket.getPayload();
+      if (hasAccessToken) {
+        // Ask Google who this token was issued to, and make sure it is our app
+        const info = await googleClient.getTokenInfo(accessToken);
+
+        if (info.aud !== googleClientId) {
+          throw new Error("Token was not issued for this app");
+        }
+
+        const profileResponse = await fetch(
+          "https://www.googleapis.com/oauth2/v3/userinfo",
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+
+        if (!profileResponse.ok) {
+          throw new Error("Could not read the Google profile");
+        }
+
+        const profile = (await profileResponse.json()) as {
+          email?: string;
+          email_verified?: boolean | string;
+          name?: string;
+        };
+
+        email = profile.email;
+        emailVerified =
+          profile.email_verified === true || profile.email_verified === "true";
+        displayName = profile.name;
+      } else {
+        const ticket = await googleClient.verifyIdToken({
+          idToken: credential,
+          audience: googleClientId,
+        });
+        const payload = ticket.getPayload();
+
+        email = payload?.email;
+        emailVerified = payload?.email_verified === true;
+        displayName = payload?.name;
+      }
     } catch {
       res.status(401).json({
         success: false,
@@ -194,7 +237,7 @@ export const googleLogin = async (req: Request, res: Response) => {
       return;
     }
 
-    if (!payload || !payload.email || !payload.email_verified) {
+    if (!email || !emailVerified) {
       res.status(401).json({
         success: false,
         message: "Your Google email could not be verified",
@@ -202,10 +245,10 @@ export const googleLogin = async (req: Request, res: Response) => {
       return;
     }
 
-    const email = payload.email.trim().toLowerCase();
-    const name = (payload.name ?? email.split("@")[0]).slice(0, 191);
+    const cleanEmail = email.trim().toLowerCase();
+    const name = (displayName ?? cleanEmail.split("@")[0]).slice(0, 191);
 
-    let user = await prisma.user.findUnique({ where: { email } });
+    let user = await prisma.user.findUnique({ where: { email: cleanEmail } });
 
     if (!user) {
       // Google users have no password. Store a random value nobody can use.
@@ -213,7 +256,7 @@ export const googleLogin = async (req: Request, res: Response) => {
       const passwordHash = await bcrypt.hash(unusablePassword, 10);
 
       user = await prisma.user.create({
-        data: { name, email, passwordHash },
+        data: { name, email: cleanEmail, passwordHash },
       });
     }
 

@@ -1,7 +1,13 @@
 import { useState } from 'react'
-import { login, register, googleLogin, type AuthUser } from './services/authService'
+import {
+  login,
+  register,
+  googleLogin,
+  type AuthUser,
+} from './services/authService'
 import GoogleButton from './GoogleButton'
 import ThemeToggle from './ThemeToggle'
+
 type LoginPageProps = {
   onLoggedIn: (user: AuthUser) => void
 }
@@ -22,7 +28,7 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
     setError('')
   }
 
-    async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
 
     if (submitting) return
@@ -62,7 +68,8 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
 
   return (
     <div className="auth-page">
-            <ThemeToggle className="theme-toggle-floating" />
+      <ThemeToggle className="theme-toggle-floating" />
+
       <form className="auth-card" onSubmit={handleSubmit}>
         <div className="brand auth-brand">
           <span className="brand-icon">T</span>
@@ -78,8 +85,9 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
 
         {isRegister && (
           <>
-            <label>Name</label>
+            <label htmlFor="auth-name">Name</label>
             <input
+              id="auth-name"
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="Your name"
@@ -89,8 +97,9 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
           </>
         )}
 
-        <label>Email</label>
+        <label htmlFor="auth-email">Email</label>
         <input
+          id="auth-email"
           type="email"
           value={email}
           onChange={e => setEmail(e.target.value)}
@@ -99,9 +108,10 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
           required
         />
 
-               <label>Password</label>
+        <label htmlFor="auth-password">Password</label>
         <div className="password-field">
           <input
+            id="auth-password"
             type={showPassword ? 'text' : 'password'}
             value={password}
             onChange={e => setPassword(e.target.value)}
@@ -151,8 +161,8 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
           </button>
         </div>
 
-                {error && (
-          <p className="auth-error" role="alert">
+        {error && (
+          <p key={error} className="auth-error" role="alert">
             {error}
           </p>
         )}
@@ -168,6 +178,7 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
               ? 'Create Account'
               : 'Log In'}
         </button>
+
         <div className="auth-divider">
           <span>or</span>
         </div>
@@ -175,6 +186,7 @@ function LoginPage({ onLoggedIn }: LoginPageProps) {
         <div className="google-button-wrap">
           <GoogleButton onCredential={handleGoogle} onError={setError} />
         </div>
+
         <p className="auth-switch">
           {isRegister ? 'Already have an account?' : 'New to TaskForge?'}{' '}
           <button type="button" className="link-button" onClick={switchMode}>

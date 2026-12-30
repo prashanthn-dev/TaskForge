@@ -70,6 +70,6 @@ export function register(name: string, email: string, password: string) {
   return sendAuth('register', { name, email, password })
 }
 
-export function googleLogin(credential: string) {
-  return sendAuth('google', { credential })
+export function googleLogin(accessToken: string) {
+  return sendAuth('google', { accessToken })
 }
